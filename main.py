@@ -1,15 +1,18 @@
+from asyncio import sleep as async_sleep
+from time import sleep
+
+from temperatureController import TemperatureController
 from compressor import Compressor
 from display import Display
 from settings import Settings
-from temperatureController import TemperatureController
 from menu import Menu
-
-from utime import sleep
 
 
 display = Display(clk_pin=0, dio_pin=1)
 settings = Settings()
-compressor = Compressor(2)  #the compressor output is connected to GPIO pin 2
+settings.load_settings()
+
+compressor = Compressor(pin=2)
 menu = Menu(settings=settings.parameters, display=display)
 
 controller = TemperatureController(
@@ -21,14 +24,30 @@ controller = TemperatureController(
     display=display
 )
 
+
+compressor_status: int = controller.compressor.status
+target_temp: int = controller.parameters.load_settings()["target_temperature"]
+current_temp: float = controller.check_temperature()
+temp_histeresis: int = controller.parameters.load_settings()["hysteresis"]
+controller.compressor.turn_off()
+display.show("    ")
+display.show("----")
+sleep(1)
+initial_msg = f"-- DR ELECTRON - REfRIGERATOR CONTROLLER -- "
+controller.display.scroll(initial_msg)
+
 while True: 
     
-    temperature = controller.check_temperature()
-    controller.display_temperature(temperature)
 
-    msg = f"{int(temperature)}*Celcius"
-    sleep(5)
-
-    controller.display.scroll_message(msg)
+    if int(current_temp) > target_temp + temp_histeresis:
+        compressor_status = 1   
+        controller.compressor.turn_on()
+    else:
+        compressor_status = 0
+        controller.compressor.turn_off()
+        
     
-print("Finished.")
+    controller.display.show(f"{int(current_temp)}*C")
+    sleep(1)
+
+    
