@@ -1,17 +1,18 @@
+from asyncio import sleep as async_sleep
 from time import sleep
 
+from temperatureController import TemperatureController
 from compressor import Compressor
-import json
-
 from display import Display
 from settings import Settings
-from temperatureController import TemperatureController
 from menu import Menu
 
 
 display = Display(clk_pin=0, dio_pin=1)
 settings = Settings()
-compressor = Compressor(2)
+settings.load_settings()
+
+compressor = Compressor(pin=2)
 menu = Menu(settings=settings.parameters, display=display)
 
 controller = TemperatureController(
@@ -24,27 +25,29 @@ controller = TemperatureController(
 )
 
 
-# def load_settings():
-    
-#     with open("settings.json", "r") as f:
-#         loaded_settings = json.load(f)
-#         print("Loaded settings:", loaded_settings)
-#         return loaded_settings
+compressor_status: int = controller.compressor.status
+target_temp: int = controller.parameters.load_settings()["target_temperature"]
+current_temp: float = controller.check_temperature()
+temp_histeresis: int = controller.parameters.load_settings()["hysteresis"]
+controller.compressor.turn_off()
+display.show("    ")
+display.show("----")
+sleep(1)
+initial_msg = f"-- DR ELECTRON - REfRIGERATOR CONTROLLER -- "
+controller.display.scroll(initial_msg)
 
-# load_settings()
-controller.compressor.is_on        
 while True: 
     
-    temperature = controller.check_temperature()
 
-    msg = f"{int(temperature)}*Celcius"
-
-    # controller.display.show("1234")
-    if(controller.compressor.is_on and temperature > controller.parameters["max_temp"]) or (controller.compressor.is_on and temperature < controller.parameters["min_temp"]):
-        controller.compressor.turn_off()
-    elif controller.compressor.is_off and temperature < controller.parameters["target_temp"]:
+    if int(current_temp) > target_temp + temp_histeresis:
+        compressor_status = 1   
         controller.compressor.turn_on()
+    else:
+        compressor_status = 0
+        controller.compressor.turn_off()
         
-    display.scroll(msg)
     
-print("Finished.")
+    controller.display.show(f"{int(current_temp)}*C")
+    sleep(1)
+
+    
