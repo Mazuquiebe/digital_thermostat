@@ -11,7 +11,10 @@ Experimental MicroPython firmware for a temperature controller based on the Rasp
 | Compressor control output | 2 |
 | Main thermistor (ADC) | 26 |
 | Defrost sensor (ADC) | 27 |
-| +, -, mode, and set buttons | 6, 7, 8, and 9 |
+| Mode button | 6 |
+| Minus button | 7 |
+| Plus button | 8 |
+| Set button | 9 |
 
 The thermistor should be connected in a voltage divider compatible with the Pico's ADC inputs. The conversion in [thermistor.py](./thermistor.py) uses a 3.3 V supply, a 10 kΩ reference resistor, and specific Steinhart-Hart constants; adjust these constants if you use a different sensor.
 
@@ -31,7 +34,36 @@ The main program initializes the display, compressor, menu, settings, and temper
 
 The controller turns the compressor on through GPIO 2 when the temperature exceeds `target_temperature + hysteresis`. The compressor implementation uses active-low output: `turn_on()` drives GPIO 2 low, while `turn_off()` drives it high. Compressor state is tracked through the `status` property.
 
-The loop prints controller status and scrolls the temperature and status message across the TM1637 display. The display string includes the measured temperature and an on/off compressor indicator.
+Outside the menu, the loop displays the measured temperature on the TM1637 display. The controller also updates the compressor output according to the configured target temperature and hysteresis.
+
+### Menu navigation
+
+The menu uses active-low buttons with the internal pull-up resistor enabled:
+
+| Button | GPIO | Action |
+| --- | ---: | --- |
+| Set | 9 | Opens or closes menu navigation |
+| Plus | 8 | Moves to the next menu option |
+| Minus | 7 | Moves to the previous menu option |
+| Mode | 6 | Reserved; no action is implemented in the menu yet |
+
+The available menu positions are `f-1` through `f-10`. The main loop changes between normal temperature display and menu mode when Set is pressed. While the menu is open, `+` increments the option index and `-` decrements it, stopping at the first or last option.
+
+Pressing Set while navigating toggles the `show_menu` state and may close or reopen the menu interface. At present, the menu navigates between the option labels but does not edit or save their associated settings values.
+
+Menu option labels correspond to settings in the order they are defined in `settings.py`:
+
+| Menu option | `settings.json` parameter |
+| --- | --- |
+| `f-1` | `password` |
+| `f-2` | `target_temperature` |
+| `f-3` | `maximum_permitted_temperature` |
+| `f-4` | `minimum_permitted_temperature` |
+| `f-5` | `hysteresis` |
+| `f-6` | `defrost_interval` |
+| `f-7` | `defrost_duration` |
+
+`f-8`, `f-9`, and `f-10` do not currently have corresponding settings parameters. This mapping documents the intended relationship; the current menu only displays and navigates option labels.
 
 ### Settings
 
@@ -47,14 +79,15 @@ The loop prints controller status and scrolls the temperature and status message
 | `defrost_interval` | Time between defrost cycles |
 | `defrost_duration` | Length of a defrost cycle |
 
-Creating a `Settings` object writes its current parameters to [settings.json](./settings.json). The main program loads the target temperature and hysteresis from that JSON file. The menu currently provides a basic button and display interface, but does not yet implement the complete settings workflow.
+Creating a `Settings` object writes its current parameters to [settings.json](./settings.json). The main program loads the target temperature and hysteresis from that JSON file. Menu navigation is implemented, while editing, updating, and saving parameter values is still under development.
 
 ### Prototype limitations
 
 - The measured temperature is read once before the loop rather than refreshed continuously.
 - The current loop has no complete hysteresis shutdown condition; it does not call `turn_off()` for temperatures below the threshold.
-- The defrost sensor and defrost interval/duration settings are not yet used by the control cycle.
-- The menu and settings button logic are incomplete.
+- The defrost sensor and defrost interval/duration settings are still under development.
+- Editing, updating, and saving menu parameter values is still under development.
+- The mode button is not connected to a menu action.
 - The compressor hardware must include appropriate isolation and electrical protection.
 
 ## Project structure
@@ -64,5 +97,5 @@ Creating a `Settings` object writes its current parameters to [settings.json](./
 - `thermistor.py` - calculates temperature from the divider voltage.
 - `compressor.py` - controls the compressor GPIO output and tracks its status.
 - `display.py` and `tm1637.py` - display interface and driver.
-- `menu.py` - initial implementation of the button and menu interface.
+- `menu.py` - menu navigation between `f-1` and `f-10` using the set, plus, and minus buttons.
 - `settings.py` and `settings.json` - controller settings.

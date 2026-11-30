@@ -36,6 +36,7 @@ sleep(1)
 initial_msg = f"-- DR ELECTRON - REfRIGERATOR CONTROLLER -- "
 controller.display.scroll(initial_msg)
 
+
 while True: 
     
 
@@ -47,7 +48,13 @@ while True:
         controller.compressor.turn_off()
         
     
-    controller.display.show(f"{int(current_temp)}*C")
-    sleep(1)
+    if controller.menu.set_button.value() == 0:
+        controller.menu.show_menu = True
+        sleep(0.2)
+        
+    if controller.menu.show_menu:
+        controller.menu.navigate_menu()
+    else:
+        controller.display.show(f"{int(current_temp)}*C")
 
     
