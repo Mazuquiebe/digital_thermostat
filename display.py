@@ -1,7 +1,5 @@
-# from asyncio import sleep
-
 from tm1637 import TM1637
-from machine import Pin, ADC
+from machine import Pin
 
 
 class Display(TM1637):
@@ -10,25 +8,28 @@ class Display(TM1637):
         
         
     
-    # def scroll_message(self, message: str, delay: float = 0.5):
-    #     for m in (message):
-    #             msg_length = len(message)
-    #             m_index = message.index(m)
+    # def scroll(self, text: str, delay: float = 0.5):
+    #     for i in (text):
+    #             text_length = len(text)
+    #             index = text.index(i)
                 
-    #             if message.index(m) >= msg_length-1:
-    #                 self.show(f"{m}")
-    #                 sleep(0.5)  
-    #             else:
-    #                 self.show(message[m_index:msg_length])
-    #                 sleep(0.5)  
+    #             if text.index(i) >= text_length-1:
+    #                 self.show(f"{i}")
+    #                 sleep(delay) 
     #                 self.show("    ")
+                     
+    #             else:
+    #                 self.show(text[index:text_length])
+    #                 sleep(delay)  
+    #                 self.show("    ")
+    #             self.show("    ")
         
-    #     self.show("    ")
     
     
     
-    # def display_message(self, message: str):
-    #     if len(message) > 4:
-    #         self.scroll_message(message)
+    
+    # def show(self, text: str):
+    #     if len(text) > 4:
+    #         self.scroll(text)
     #     else:
     #         self.show(message)
